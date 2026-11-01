@@ -50,44 +50,44 @@ export default function FtidSubmitOrder() {
     'United States US': {
       couriers: ['UPS', 'FedEx', 'USPS'],
       methods: [
-        { name: 'FTID', price: 8, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'FTIDNA', price: 20, desc: 'Only tracking required works on incoming packages', badge: 'Click here to check description', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'ONLY EDIT', price: 6, desc: '', badge: 'Label required', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'RECEIPT+FTID', price: 20, desc: '', badge: 'ORIGINAL RECEIPT', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'RTS + FTIDNA', price: 45, desc: 'Package gonna show returned to different location.', badge: 'Package gonna show returned to different location', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'RTS + UTD', price: 45, desc: 'RTS + UTD will delete POD and lock track', badge: 'RTS + UTD will delete POD and lock track', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'UNTRACEABLE LABEL', price: 10, desc: '', badge: 'Label have both UPS and USPS label/TRACKING', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'UPS AP LIT', price: 30, desc: '', badge: 'Any state for your choice it is done on return label', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'UTD UPS', price: 60, desc: 'Can be done incoming and outgoing. PROOF OF DELIVERY (POD) never show for incoming tracks', badge: 'Can be done incoming and outgoing. PROOF OF DELIVERY (POD) never show for incoming tracks', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'FTID', price: 8, desc: '', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'FedEx' },
-        { name: 'RECEIPT+FTID', price: 20, desc: 'Printed receipt', badge: 'ORIGINAL RECEIPT', badgeColor: '#d9534f', courier: 'FedEx' },
-        { name: 'ONLY EDIT', price: 6, desc: '', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'FedEx' },
-        { name: 'FTIDNA', price: 25, desc: 'Only tracking required works on incoming packages', badge: 'Click here to check description', badgeColor: '#d9534f', courier: 'USPS' },
-        { name: 'RECEIPT+FTID', price: 20, desc: '', badge: 'ORIGINAL RECEIPT', badgeColor: '#d9534f', courier: 'USPS' },
-        { name: 'ONLY EDIT', price: 6, desc: '', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'USPS' },
-        { name: 'UNTRACEABLE TRACKING', price: 10, desc: '', badge: 'PARCEL RETURN SVC', badgeColor: '#d9534f', courier: 'USPS' }
+        { name: 'Standard Update', price: 8, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Priority Scan', price: 20, desc: 'Only tracking required, works on incoming packages', badge: 'Click here to check description', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Label Edit', price: 6, desc: '', badge: 'Label required', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Premium Update', price: 20, desc: '', badge: 'Original Document Required', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Redirect Pro', price: 45, desc: 'Package will show redirected to a different location.', badge: 'Package redirected to different location', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Redirect Express', price: 45, desc: 'Redirect with tracking lock.', badge: 'Redirect + tracking lock', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Dual Label', price: 10, desc: '', badge: 'Label supports dual-carrier tracking', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Access Point Update', price: 30, desc: '', badge: 'Any state, done on return label', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Delivery Hold', price: 60, desc: 'Can be done incoming and outgoing. Delivery confirmation never shows for incoming tracks', badge: 'Click to check description', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Standard Update', price: 8, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'FedEx' },
+        { name: 'Premium Update', price: 20, desc: 'Printed document', badge: 'Original Document Required', badgeColor: '#d9534f', courier: 'FedEx' },
+        { name: 'Label Edit', price: 6, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'FedEx' },
+        { name: 'Priority Scan', price: 25, desc: 'Only tracking required, works on incoming packages', badge: 'Click here to check description', badgeColor: '#d9534f', courier: 'USPS' },
+        { name: 'Premium Update', price: 20, desc: '', badge: 'Original Document Required', badgeColor: '#d9534f', courier: 'USPS' },
+        { name: 'Label Edit', price: 6, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'USPS' },
+        { name: 'Carrier Redirect', price: 10, desc: '', badge: 'Parcel Return Service', badgeColor: '#d9534f', courier: 'USPS' }
       ]
     },
     'Canada CA': {
       couriers: ['UPS', 'FedEx'],
       methods: [
-        { name: 'UPS AP LIT', price: 30, desc: '', badge: 'Return label required', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'ONLY EDIT', price: 6, desc: '', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'UPS' },
-        { name: 'FEDEX FTID', price: 20, desc: 'NEED RETURN LABEL', badge: 'NEED RETURN LABEL', badgeColor: '#d9534f', courier: 'FedEx' },
-        { name: 'ONLY EDIT', price: 6, desc: '', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'FedEx' }
+        { name: 'Access Point Update', price: 30, desc: '', badge: 'Return label required', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Label Edit', price: 6, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'UPS' },
+        { name: 'Standard Update', price: 20, desc: 'Return label needed', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'FedEx' },
+        { name: 'Label Edit', price: 6, desc: '', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'FedEx' }
       ]
     },
-    'Insider Scans "Only tracking needed"': {
+    'Tracking Updates': {
       couriers: ['USPS'],
       methods: [
-        { name: 'USPS rts', price: 50, desc: '', badge: 'Return to sender after delivery', badgeColor: '#d9534f', courier: 'USPS' },
-        { name: 'LIT', price: 20, desc: 'Tracking will show dropped off after that no movement', badge: 'Click to check description', badgeColor: '#d9534f', courier: 'USPS' }
+        { name: 'Return Scan', price: 50, desc: '', badge: 'Return scan after delivery', badgeColor: '#d9534f', courier: 'USPS' },
+        { name: 'Transit Hold', price: 20, desc: 'Tracking will show dropped off, then no movement', badge: 'Click to check description', badgeColor: '#d9534f', courier: 'USPS' }
       ]
     },
     'SPAIN': {
       couriers: ['UPS'],
       methods: [
-        { name: 'FTID', price: 25, desc: 'RETURN LABEL REQUIRED', badge: 'RETURN LABEL REQUIRED', badgeColor: '#d9534f', courier: 'UPS' }
+        { name: 'Standard Update', price: 25, desc: 'Return Label Required', badge: 'Return Label Required', badgeColor: '#d9534f', courier: 'UPS' }
       ]
     }
   };
@@ -241,7 +241,7 @@ export default function FtidSubmitOrder() {
 
   return (
     <div style={{ padding: '20px 0', maxWidth: '1000px', width: '100%', boxSizing: 'border-box' }}>
-      <h2 style={{ fontSize: '20px', marginBottom: '20px', color: '#fff', fontWeight: '500' }}>New order</h2>
+      <h2 style={{ fontSize: '20px', marginBottom: '20px', color: '#fff', fontWeight: '500' }}>New Shipment Request</h2>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
         
         {/* Country Dropdown */}

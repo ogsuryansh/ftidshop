@@ -59,7 +59,7 @@ export default function DashboardLayout() {
             <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
               <img 
                 src="/assets/images/brand_logo.png" 
-                alt="FTID.SHOP" 
+                alt="ParcelHub" 
                 className="brand_logo_img"
                 style={{ height: '38px', width: 'auto', display: 'block', objectFit: 'contain' }} 
               />
@@ -127,38 +127,38 @@ export default function DashboardLayout() {
           </div>
 
           <div className="sidebar_group">
-            <div className="sidebar_group_title">FTID SERVICES</div>
+            <div className="sidebar_group_title">SHIPMENT SERVICES</div>
             <NavLink 
               to="/dashboard/ftid/submit" 
               className={({ isActive }) => `sidebar_link ${isActive ? 'active' : ''}`}
               onClick={() => setMobileSidebarOpen(false)}
             >
-              <i className='bx bx-plus-circle'></i> <span>Submit Order</span>
+              <i className='bx bx-plus-circle'></i> <span>Submit Shipment</span>
             </NavLink>
             <NavLink 
               to="/dashboard/ftid/orders" 
               className={({ isActive }) => `sidebar_link ${isActive ? 'active' : ''}`}
               onClick={() => setMobileSidebarOpen(false)}
             >
-              <i className='bx bx-package'></i> <span>My Orders</span>
+              <i className='bx bx-package'></i> <span>My Shipments</span>
             </NavLink>
           </div>
 
           <div className="sidebar_group">
-            <div className="sidebar_group_title">RECEIPT SERVICES</div>
+            <div className="sidebar_group_title">DOCUMENT SERVICES</div>
             <NavLink 
               to="/dashboard/receipts/submit" 
               className={({ isActive }) => `sidebar_link ${isActive ? 'active' : ''}`}
               onClick={() => setMobileSidebarOpen(false)}
             >
-              <i className='bx bx-receipt'></i> <span>Submit Receipt</span>
+              <i className='bx bx-receipt'></i> <span>Submit Document</span>
             </NavLink>
             <NavLink 
               to="/dashboard/receipts/orders" 
               className={({ isActive }) => `sidebar_link ${isActive ? 'active' : ''}`}
               onClick={() => setMobileSidebarOpen(false)}
             >
-              <i className='bx bx-history'></i> <span>My Receipts</span>
+              <i className='bx bx-history'></i> <span>My Documents</span>
             </NavLink>
           </div>
 
@@ -182,7 +182,7 @@ export default function DashboardLayout() {
           <div className="dashboard_announcement_banner">
             <i className='bx bxs-bell-ring banner_icon'></i>
             <span>
-              <strong>NOTICE:</strong> Support is available at <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer">@rts_www</a> &nbsp;|&nbsp; Join official channel <a href="https://t.me/+VTbJnrPNe-wzYTNh" target="_blank" rel="noopener noreferrer">Here <i className='bx bx-right-arrow-alt'></i></a>
+              <strong>NOTICE:</strong> Support is available at <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer">@rts_www</a> &nbsp;|&nbsp; Join our official channel <a href="https://t.me/+VTbJnrPNe-wzYTNh" target="_blank" rel="noopener noreferrer">Here <i className='bx bx-right-arrow-alt'></i></a> &nbsp;|&nbsp; <i className='bx bx-lock-alt'></i> 256-bit SSL Encrypted &amp; Secure
             </span>
           </div>
 

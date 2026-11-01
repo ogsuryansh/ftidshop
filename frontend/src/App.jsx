@@ -62,8 +62,8 @@ function App() {
         >
           <BoxFallingAnimation />
           <div style={{ marginTop: '-15px', textAlign: 'center', zIndex: 10 }}>
-            <img src="/assets/images/brand_logo.png" alt="FTID.SHOP" style={{ height: '32px', width: 'auto', display: 'block', margin: '0 auto 6px auto', mixBlendMode: 'screen' }} />
-            <div style={{ color: '#00f2fe', fontSize: '11px', letterSpacing: '1.5px', fontWeight: '600' }}>LOADING SERVICES...</div>
+            <img src="/assets/images/brand_logo.png" alt="ParcelHub" style={{ height: '32px', width: 'auto', display: 'block', margin: '0 auto 6px auto', mixBlendMode: 'screen' }} />
+            <div style={{ color: '#00f2fe', fontSize: '11px', letterSpacing: '1.5px', fontWeight: '600' }}>LOADING...</div>
           </div>
         </div>
       )}

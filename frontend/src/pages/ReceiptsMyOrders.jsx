@@ -48,12 +48,12 @@ export default function ReceiptsMyOrders() {
 
   return (
     <div style={{ padding: '20px 0', width: '100%', boxSizing: 'border-box' }}>
-      <h2 style={{ fontSize: '20px', marginBottom: '20px', color: '#fff', fontWeight: '500' }}>My Receipt Orders</h2>
+      <h2 style={{ fontSize: '20px', marginBottom: '20px', color: '#fff', fontWeight: '500' }}>My Document Orders</h2>
       <div style={{ overflowX: 'auto', backgroundColor: '#1a1a1a', borderRadius: '8px', border: '1px solid #2a2a2a' }}>
         {loading ? (
           <div style={{ padding: '20px', color: '#ccc', textAlign: 'center' }}>Loading orders...</div>
         ) : orders.length === 0 ? (
-          <div style={{ padding: '30px', color: '#888', textAlign: 'center' }}>No receipt orders found. Submit your first order above!</div>
+          <div style={{ padding: '30px', color: '#888', textAlign: 'center' }}>No document orders found. Submit your first request above!</div>
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '800px' }}>
             <thead>

@@ -15,8 +15,8 @@ export default function Home() {
                 <section className="hero position_relative px_5 pt_12 pb_12 pl_4 pr_4" style={{ position: 'relative', zIndex: 2 }}>
                     <div className="container flex_container items_center">
                         <div data-width="50%">
-                            <div className="text_2xlarge weight_semibold mb_4 color_secondary">Welcome to the #1 <span className="theme_text_gradient">Boxing Service Worldwide</span></div>
-                            <div className="mb_8 color_neutral">FTID.SHOP provides trusted boxing services to customers across the globe. We focus on fast processing, secure transactions, dependable support, and a seamless experience from start to finish. Our goal is to deliver professional service with consistency, quality, and reliability every time.</div>
+                            <div className="text_2xlarge weight_semibold mb_4 color_secondary">Welcome to the #1 <span className="theme_text_gradient">Shipment Management Platform Worldwide</span></div>
+                            <div className="mb_8 color_neutral">ParcelHub provides trusted shipment management and logistics services to customers across the globe. We focus on fast processing, secure transactions, dependable support, and a seamless experience from start to finish. Our goal is to deliver professional service with consistency, quality, and reliability every time.</div>
                         </div>
                         <div data-width="50%" className="hero_container align_center">
                             <Hero3DScene />
@@ -35,21 +35,21 @@ export default function Home() {
 
             <section id="features">
                 <div className="container pt_12 pb_12">
-                    <div className="align_center text_xlarge pb_8 theme_text_gradient weight_semibold">Why Choose FTID.SHOP</div>
+                    <div className="align_center text_xlarge pb_8 theme_text_gradient weight_semibold">Why Choose ParcelHub</div>
                     <div className="flex_container flex_wrap -m_4">
 
                         <div className="flex_rows_3 p_4 radius_medium bg_secondary m_4 align_center">
                             <i className='bx bxs-bolt radius_large vmiddle text_4xlarge pb_2 theme_text_gradient'></i>
-                            <div className="mb_1 text_large weight_semibold">⚡ Lightning Fast Delivery</div>
+                            <div className="mb_1 text_large weight_semibold">⚡ Lightning Fast Processing</div>
                             <div className="text_small theme_text_gradient mb_2 weight_semibold">No Waiting. No Delays.</div>
-                            <div className="color_neutral" style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>Most orders are completed within minutes, so you can get back to what matters without wasting time.</div>
+                            <div className="color_neutral" style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>Most service requests are completed within minutes, so you can get back to what matters without wasting time.</div>
                         </div>
 
                         <div className="flex_rows_3 p_4 radius_medium bg_secondary m_4 align_center">
                             <i className='bx bxs-trophy radius_large vmiddle text_4xlarge pb_2 theme_text_gradient'></i>
                             <div className="mb_1 text_large weight_semibold">🏆 Trusted by Thousands</div>
                             <div className="text_small theme_text_gradient mb_2 weight_semibold">Built on Reputation</div>
-                            <div className="color_neutral" style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>Thousands of satisfied customers choose FTID.SHOP for consistent service, reliability, and professional support.</div>
+                            <div className="color_neutral" style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>Thousands of satisfied customers choose ParcelHub for consistent service, reliability, and professional support.</div>
                         </div>
 
                         <div className="flex_rows_3 p_4 radius_medium bg_secondary m_4 align_center">

@@ -214,7 +214,7 @@ export default function Dashboard() {
         <div className="tab_panel_content">
           <div className="security_box">
             <h4>Two-Factor Authentication (2FA)</h4>
-            <p>Protect your FTID.SHOP account with an extra layer of security using Google Authenticator or Authy.</p>
+            <p>Protect your ParcelHub account with an extra layer of security using Google Authenticator or Authy.</p>
             
             <div style={{ marginTop: '20px' }}>
               {is2FAEnabled ? (

@@ -107,7 +107,7 @@ export default function BoxFallingAnimation() {
       createCourierTexture('SPX', '#ea580c', '#ffffff', '#2563eb')
     ];
 
-    // 1. Center Open Main FTID.SHOP Box (Medium Balanced Size: 110x78x110)
+    // 1. Center Open Main Box (Medium Balanced Size: 110x78x110)
     const mainBoxGeo = new THREE.BoxGeometry(110, 78, 110);
     const sideDarkMat = new THREE.MeshBasicMaterial({ color: 0x0b0e14 });
     const ftidMat = new THREE.MeshBasicMaterial({ map: ftidTexture });

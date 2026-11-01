@@ -85,26 +85,26 @@ const connectDB = async () => {
         const productCount = await Product.countDocuments();
         if (productCount === 0) {
             const initialProducts = [
-                // Insider Scans
-                { category: 'Insider Scans "Only tracking needed"', courier: 'UPS', name: 'Rts insider city/any state', price: 70, desc: 'RTS Insider scan update for any city or state.', badge: null, active: true },
-                { category: 'Insider Scans "Only tracking needed"', courier: 'UPS', name: 'Ap lit ups any city', price: 25, desc: 'AP LIT UPS scan update for any city.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
-                { category: 'Insider Scans "Only tracking needed"', courier: 'FedEx', name: 'Fedex driver lit', price: 80, desc: 'FedEx Driver Lost In Transit scan update.', badge: null, active: true },
-                { category: 'Insider Scans "Only tracking needed"', courier: 'UPS', name: 'ap lit worldwide', price: 25, desc: 'Worldwide Access Point LIT service for international tracking.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
-                { category: 'Insider Scans "Only tracking needed"', courier: 'UPS', name: 'manual rts', price: 35, desc: 'Manual Return To Sender scan service.', badge: null, active: true },
+                // Tracking Updates
+                { category: 'Tracking Updates', courier: 'UPS', name: 'Priority Return Scan', price: 70, desc: 'Priority return scan update for any city or state.', badge: null, active: true },
+                { category: 'Tracking Updates', courier: 'UPS', name: 'Access Point Transit Update', price: 25, desc: 'Access Point transit update for any city.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
+                { category: 'Tracking Updates', courier: 'FedEx', name: 'Driver Transit Update', price: 80, desc: 'FedEx Driver transit hold scan update.', badge: null, active: true },
+                { category: 'Tracking Updates', courier: 'UPS', name: 'Worldwide Access Update', price: 25, desc: 'Worldwide Access Point transit service for international tracking.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
+                { category: 'Tracking Updates', courier: 'UPS', name: 'Manual Return Scan', price: 35, desc: 'Manual return scan service.', badge: null, active: true },
                 // United States US
-                { category: 'United States US', courier: 'UPS', name: 'Cali LIT (Very Limited)', price: 45, desc: 'Specialized Lost In Transit method for California region shipments with high success rate.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
-                { category: 'United States US', courier: 'UPS', name: 'UPS UTD (must be in transit = yes)', price: 60, desc: 'Unable To Deliver scan update for active UPS packages currently in transit.', badge: null, active: true },
-                { category: 'United States US', courier: 'UPS', name: 'UPS RTS', price: 60, desc: 'Return To Sender scan process for UPS packages.', badge: null, active: true },
-                { category: 'United States US', courier: 'UPS', name: 'UPS LIT Store', price: 45, desc: 'Lost In Transit method performed via physical UPS Store dropoffs.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
-                { category: 'United States US', courier: 'UPS', name: 'AP LIT WORLDWIDE', price: 30, desc: 'Worldwide Access Point LIT service for international UPS tracking.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
+                { category: 'United States US', courier: 'UPS', name: 'California Transit Hold (Very Limited)', price: 45, desc: 'Specialized transit hold method for California region shipments with high success rate.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
+                { category: 'United States US', courier: 'UPS', name: 'UPS Delivery Hold (must be in transit = yes)', price: 60, desc: 'Delivery hold scan update for active UPS packages currently in transit.', badge: null, active: true },
+                { category: 'United States US', courier: 'UPS', name: 'UPS Return Redirect', price: 60, desc: 'Return redirect scan process for UPS packages.', badge: null, active: true },
+                { category: 'United States US', courier: 'UPS', name: 'UPS Store Transit Update', price: 45, desc: 'Transit hold method performed via physical UPS Store dropoffs.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
+                { category: 'United States US', courier: 'UPS', name: 'Access Point Worldwide', price: 30, desc: 'Worldwide Access Point transit service for international UPS tracking.', badge: 'Click to read description', badgeColor: '#d9534f', active: true },
                 // Canada CA
-                { category: 'Canada CA', courier: 'Canada Post', name: 'FTIDV3', price: 20, desc: 'FTID Version 3 processing. High speed delivery status update.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
-                { category: 'Canada CA', courier: 'Canada Post', name: 'LIT', price: 35, desc: 'Lost in Transit scan update for Canadian courier shipments.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
-                { category: 'Canada CA', courier: 'Canada Post', name: 'FTIDNA', price: 35, desc: 'FTID No Access / No Arrival update for Canadian carriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
+                { category: 'Canada CA', courier: 'Canada Post', name: 'Standard Scan V3', price: 20, desc: 'Standard Version 3 processing. High speed delivery status update.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
+                { category: 'Canada CA', courier: 'Canada Post', name: 'Transit Hold', price: 35, desc: 'Transit hold scan update for Canadian courier shipments.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
+                { category: 'Canada CA', courier: 'Canada Post', name: 'No Arrival Update', price: 35, desc: 'No Arrival update for Canadian carriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
                 // Germany DE
-                { category: 'Germany DE', courier: 'DHL', name: 'FTIDV3', price: 25, desc: 'FTID Version 3 processing for EU / Germany shipments.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
-                { category: 'Germany DE', courier: 'DHL', name: 'LIT', price: 40, desc: 'Lost in Transit scan update for German couriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
-                { category: 'Germany DE', courier: 'DHL', name: 'FTIDNA', price: 40, desc: 'FTID No Arrival update for European carriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true }
+                { category: 'Germany DE', courier: 'DHL', name: 'Standard Scan V3', price: 25, desc: 'Standard Version 3 processing for EU / Germany shipments.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
+                { category: 'Germany DE', courier: 'DHL', name: 'Transit Hold', price: 40, desc: 'Transit hold scan update for German couriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true },
+                { category: 'Germany DE', courier: 'DHL', name: 'No Arrival Update', price: 40, desc: 'No Arrival update for European carriers.', badge: 'Label is required', badgeColor: '#4caf50', active: true }
             ];
             await Product.insertMany(initialProducts);
             console.log('Initial product catalog seeded successfully.');

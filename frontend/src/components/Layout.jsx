@@ -17,7 +17,7 @@ export default function Layout() {
     <>
       <div className="bg_tertiary">
           <div className="align_center pt_2 pb_2 px_4" style={{ fontSize: '13px', lineHeight: '1.5' }}>
-              Our new Telegram account for support is <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer">@rts_www</a> / Join our new update channel by clicking <a href="https://t.me/+VTbJnrPNe-wzYTNh" target="_blank" rel="noopener noreferrer">here</a>
+              Our support team is available on Telegram at <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer">@rts_www</a> / Join our official updates channel by clicking <a href="https://t.me/+VTbJnrPNe-wzYTNh" target="_blank" rel="noopener noreferrer">here</a>
           </div>
       </div>
 
@@ -28,7 +28,7 @@ export default function Layout() {
               <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
                   <img 
                     src="/assets/images/brand_logo.png" 
-                    alt="FTID.SHOP - FAST. RELIABLE. WORLDWIDE." 
+                    alt="ParcelHub - FAST. RELIABLE. WORLDWIDE." 
                     className="brand_logo_img"
                     style={{ height: '46px', width: 'auto', display: 'block', objectFit: 'contain' }} 
                   />
@@ -53,15 +53,58 @@ export default function Layout() {
 
       <Outlet />
 
-      <footer className="pt_12">
+      <footer className="pt_12" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <div className="container pt_6 pb_6">
-              <div className="align_center" style={{ marginBottom: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '32px', marginBottom: '40px' }}>
+                {/* Brand Column */}
+                <div style={{ minWidth: '200px', flex: '1' }}>
                   <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-                    <img src="/assets/images/brand_logo.png" alt="FTID.SHOP" style={{ height: '36px', width: 'auto', display: 'block', margin: '0 auto' }} />
+                    <img src="/assets/images/brand_logo.png" alt="ParcelHub" style={{ height: '36px', width: 'auto', display: 'block' }} />
                   </Link>
+                  <p style={{ color: '#666', fontSize: '13px', marginTop: '12px', lineHeight: '1.6', maxWidth: '240px' }}>
+                    Professional shipment management &amp; logistics services for customers worldwide.
+                  </p>
+                </div>
+
+                {/* Services Column */}
+                <div style={{ minWidth: '160px' }}>
+                  <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px', marginBottom: '14px' }}>Services</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <Link to="/dashboard/ftid/submit" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>Shipment Services</Link>
+                    <Link to="/dashboard/receipts/submit" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>Document Services</Link>
+                    <Link to="/dashboard" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>My Dashboard</Link>
+                  </div>
+                </div>
+
+                {/* Company Column */}
+                <div style={{ minWidth: '160px' }}>
+                  <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px', marginBottom: '14px' }}>Company</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <a href="#features" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>About Us</a>
+                    <a href="#how-it-works" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>How It Works</a>
+                    <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer" style={{ color: '#666', fontSize: '13px', textDecoration: 'none' }}>Contact Support</a>
+                  </div>
+                </div>
+
+                {/* Legal Column */}
+                <div style={{ minWidth: '160px' }}>
+                  <div style={{ color: '#fff', fontWeight: '600', fontSize: '14px', marginBottom: '14px' }}>Legal</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ color: '#666', fontSize: '13px', cursor: 'default' }}>Terms of Service</span>
+                    <span style={{ color: '#666', fontSize: '13px', cursor: 'default' }}>Privacy Policy</span>
+                    <span style={{ color: '#666', fontSize: '13px', cursor: 'default' }}>Refund Policy</span>
+                  </div>
+                </div>
               </div>
-              <div className="text_small align_center">
-                  FTID.SHOP &copy; All rights reserved.
+
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <div className="text_small" style={{ color: '#555' }}>
+                  © {new Date().getFullYear()} ParcelHub. All rights reserved.
+                </div>
+                <div style={{ display: 'flex', gap: '16px' }}>
+                  <a href="https://t.me/+VTbJnrPNe-wzYTNh" target="_blank" rel="noopener noreferrer" style={{ color: '#555', fontSize: '13px', textDecoration: 'none' }}>Telegram</a>
+                  <a href="https://t.me/rts_www" target="_blank" rel="noopener noreferrer" style={{ color: '#555', fontSize: '13px', textDecoration: 'none' }}>Support</a>
+                </div>
               </div>
           </div>
       </footer>

@@ -83,7 +83,7 @@ export default function SignIn() {
          <div style={{ width: '40px', height: '40px', backgroundColor: '#8b5cf6', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '20px' }}>
             F
          </div>
-         <span style={{ color: '#f8fafc', fontSize: '22px', fontWeight: '700' }}>FTID.SHOP</span>
+         <span style={{ color: '#f8fafc', fontSize: '22px', fontWeight: '700' }}>ParcelHub</span>
       </div>
 
       <div style={{ backgroundColor: '#1e293b', width: '100%', maxWidth: '440px', borderRadius: '24px', padding: '40px 32px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)' }}>
@@ -96,7 +96,7 @@ export default function SignIn() {
         </div>
 
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <p style={{ color: '#94a3b8', fontSize: '11px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '8px' }}>Welcome to FTID.SHOP</p>
+          <p style={{ color: '#94a3b8', fontSize: '11px', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '8px' }}>Welcome to ParcelHub</p>
           <h2 style={{ color: '#f8fafc', fontSize: '28px', fontWeight: '700', margin: '0 0 8px 0' }}>Welcome back</h2>
           <p style={{ color: '#94a3b8', fontSize: '14px', margin: 0 }}>Sign in to continue to your customer portal.</p>
         </div>
