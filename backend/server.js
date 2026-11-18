@@ -790,7 +790,21 @@ app.get('/api/admin/orders', authAdmin, async (req, res) => {
     try {
         const orders = await Order.find().populate('userId', 'name email').sort({ createdAt: -1 });
         res.json(orders);
-    } catch (err) { res.status(500).json({ error: 'Server error' }); }
+    } catch (err) {
+        console.error('Admin get orders error:', err);
+        res.status(500).json({ error: 'Server error: ' + err.message });
+    }
+});
+
+app.get('/api/admin/order/:id/file', authAdmin, async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id).select('fileData');
+        if (!order) return res.status(404).json({ error: 'Order not found' });
+        res.json({ fileData: order.fileData });
+    } catch (err) {
+        console.error('Admin get order file error:', err);
+        res.status(500).json({ error: 'Server error' });
+    }
 });
 
 app.put('/api/admin/order/:id/status', authAdmin, async (req, res) => {
