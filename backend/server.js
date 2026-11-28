@@ -651,9 +651,13 @@ app.post('/api/admin/login', async (req, res) => {
         
         // Generate OTP
         const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-        const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes expiration
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiration
         
-        otpStore.set(admin._id.toString(), { otp: otpCode, expiresAt });
+        // Save in memory AND persist to MongoDB (so serverless instances always find it)
+        otpStore.set(admin._id.toString(), { otp: otpCode, expiresAt: expiresAt.getTime() });
+        admin.otp = otpCode;
+        admin.otpExpiresAt = expiresAt;
+        await admin.save();
         
         const settings = await Settings.findOne();
         const destinationEmail = settings?.adminEmail || process.env.ADMIN_EMAIL || "vishalgiri0044@gmail.com";
@@ -707,22 +711,32 @@ app.post('/api/admin/verify-2fa', async (req, res) => {
     try {
         if (!adminId || !otp) return res.status(400).json({ error: 'Missing adminId or otp' });
         
-        const store = otpStore.get(adminId);
-        if (!store) return res.status(400).json({ error: 'OTP expired or invalid' });
-        
-        if (Date.now() > store.expiresAt) {
-            otpStore.delete(adminId);
-            return res.status(400).json({ error: 'OTP expired' });
-        }
-        
-        if (store.otp !== otp) {
-            return res.status(400).json({ error: 'Invalid OTP' });
-        }
-        
-        // OTP valid, issue token
-        otpStore.delete(adminId);
+        const cleanOtp = String(otp).trim();
         const admin = await Admin.findById(adminId);
         if (!admin) return res.status(400).json({ error: 'Admin not found' });
+
+        const store = otpStore.get(adminId);
+        let isValid = false;
+
+        // Check memory store
+        if (store && store.otp === cleanOtp && Date.now() <= store.expiresAt) {
+            isValid = true;
+        }
+
+        // Fallback to database store (for serverless cold starts / different instances)
+        if (!isValid && admin.otp && admin.otp === cleanOtp && admin.otpExpiresAt && new Date() <= new Date(admin.otpExpiresAt)) {
+            isValid = true;
+        }
+        
+        if (!isValid) {
+            return res.status(400).json({ error: 'OTP expired or invalid' });
+        }
+        
+        // OTP valid, clear stored OTP and issue token
+        otpStore.delete(adminId);
+        admin.otp = null;
+        admin.otpExpiresAt = null;
+        await admin.save();
         
         const token = jwt.sign({ id: admin._id, role: 'admin' }, process.env.JWT_SECRET || 'secret', { expiresIn: '30d' });
         res.json({ token, admin: { id: admin._id, username: admin.username } });
