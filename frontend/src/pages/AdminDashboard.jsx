@@ -8,23 +8,50 @@ function safeParseAdmin(raw) {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
+const ADMIN_CACHE_KEYS = {
+  users: 'admin_cache_users',
+  orders: 'admin_cache_orders',
+  products: 'admin_cache_products',
+  settings: 'admin_cache_settings'
+};
+
+function readAdminCache(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw || raw === 'undefined' || raw === 'null') return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeAdminCache(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [admin, setAdmin] = useState(null);
-  const [users, setUsers] = useState([]);
-  const [orders, setOrders] = useState([]);
+  const [users, setUsers] = useState(() => readAdminCache(ADMIN_CACHE_KEYS.users, []));
+  const [orders, setOrders] = useState(() => readAdminCache(ADMIN_CACHE_KEYS.orders, []));
   const [currentView, setCurrentView] = useState('dashboard'); // dashboard, orders, users, transactions, settings, security
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isLoadingData, setIsLoadingData] = useState(false);
   const [downloadingFileKey, setDownloadingFileKey] = useState(null);
+  const [orderSearch, setOrderSearch] = useState('');
+  const [visibleOrderLimit, setVisibleOrderLimit] = useState(50);
 
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [passwordMsg, setPasswordMsg] = useState({ type: '', text: '' });
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
-  const [settings, setSettings] = useState({ 
+  const [settings, setSettings] = useState(() => ({
     minDeposit: 20, 
     depositBonusThreshold: 100, 
     depositBonusPercentage: 20, 
@@ -38,13 +65,14 @@ export default function AdminDashboard() {
     enableTelegramStars: true,
     telegramStarsRate: 90,
     telegramBotToken: '',
-    telegramBotUsername: 'Shopstarsh1_bot'
-  });
+    telegramBotUsername: 'Shopstarsh1_bot',
+    ...readAdminCache(ADMIN_CACHE_KEYS.settings, {})
+  }));
   const [balanceModalUser, setBalanceModalUser] = useState(null);
   const [balanceAmount, setBalanceAmount] = useState('');
   const [balanceAction, setBalanceAction] = useState('add');
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(() => readAdminCache(ADMIN_CACHE_KEYS.products, []));
   const [productCategoryFilter, setProductCategoryFilter] = useState('All');
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -108,6 +136,7 @@ export default function AdminDashboard() {
   const handleLogout = useCallback(() => {
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin');
+    Object.values(ADMIN_CACHE_KEYS).forEach((k) => localStorage.removeItem(k));
     navigate('/admin/login');
   }, [navigate]);
 
@@ -119,21 +148,22 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (forceRefresh = false) => {
     const token = localStorage.getItem('admin_token');
     if (!token) {
       handleLogout();
       return;
     }
 
+    const qs = forceRefresh ? '?refresh=1' : '';
     setIsLoadingData(true);
     setLoadError('');
     try {
       const [uRes, oRes, pRes, sRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/admin/users`, { headers: getAuthHeaders() }),
-        fetch(`${API_BASE_URL}/api/admin/orders`, { headers: getAuthHeaders() }),
-        fetch(`${API_BASE_URL}/api/admin/products`, { headers: getAuthHeaders() }),
-        fetch(`${API_BASE_URL}/api/settings`, { headers: getAuthHeaders() })
+        fetch(`${API_BASE_URL}/api/admin/users${qs}`, { headers: getAuthHeaders() }),
+        fetch(`${API_BASE_URL}/api/admin/orders${qs}`, { headers: getAuthHeaders() }),
+        fetch(`${API_BASE_URL}/api/admin/products${qs}`, { headers: getAuthHeaders() }),
+        fetch(`${API_BASE_URL}/api/settings${qs}`, { headers: getAuthHeaders() })
       ]);
 
       if (uRes.status === 401 || uRes.status === 403 || oRes.status === 401 || oRes.status === 403) {
@@ -155,10 +185,25 @@ export default function AdminDashboard() {
       if (!sRes.ok) errors.push(`Settings: ${sData?.error || sRes.status}`);
       if (errors.length > 0) setLoadError(errors.join(' | '));
 
-      if (Array.isArray(uData)) setUsers(uData);
-      if (Array.isArray(oData)) setOrders(oData);
-      if (Array.isArray(pData)) setProducts(pData);
-      if (sData && !sData.error) setSettings(prev => ({ ...prev, ...sData }));
+      if (Array.isArray(uData)) {
+        setUsers(uData);
+        writeAdminCache(ADMIN_CACHE_KEYS.users, uData);
+      }
+      if (Array.isArray(oData)) {
+        setOrders(oData);
+        writeAdminCache(ADMIN_CACHE_KEYS.orders, oData);
+      }
+      if (Array.isArray(pData)) {
+        setProducts(pData);
+        writeAdminCache(ADMIN_CACHE_KEYS.products, pData);
+      }
+      if (sData && !sData.error) {
+        setSettings(prev => {
+          const merged = { ...prev, ...sData };
+          writeAdminCache(ADMIN_CACHE_KEYS.settings, merged);
+          return merged;
+        });
+      }
     } catch (err) {
       console.error('Fetch admin data error:', err);
       setLoadError('Failed to connect to backend server: ' + err.message);
@@ -504,7 +549,16 @@ export default function AdminDashboard() {
              <i className='bx bx-menu'></i>
           </button>
           
-          <div style={{ display: 'flex', gap: '20px', alignItems: 'center', marginLeft: 'auto' }}>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginLeft: 'auto' }}>
+            <button
+              onClick={() => fetchData(true)}
+              disabled={isLoadingData}
+              style={{ backgroundColor: '#25282c', color: '#00f2fe', border: '1px solid #333', padding: '6px 12px', borderRadius: '6px', cursor: isLoadingData ? 'wait' : 'pointer', fontSize: '12px', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              title="Fetch latest data from database"
+            >
+              <i className={`bx bx-refresh ${isLoadingData ? 'bx-spin' : ''}`}></i>
+              {isLoadingData ? 'Syncing...' : 'Refresh'}
+            </button>
             <div style={{ color: '#fff', fontSize: '14px' }}>🔒 <strong>{admin.username}</strong></div>
             <button onClick={handleLogout} className="button_solid p_2 radius_medium weight_bold" style={{ border: 'none', cursor: 'pointer', backgroundColor: '#e74c3c', fontSize: '12px' }}>
               Logout
@@ -517,13 +571,10 @@ export default function AdminDashboard() {
           {loadError && (
             <div style={{ backgroundColor: 'rgba(231, 76, 60, 0.15)', border: '1px solid #e74c3c', color: '#ff8a80', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '13px' }}>⚠️ <strong>Database / API Error:</strong> {loadError}</span>
-              <button onClick={fetchData} style={{ backgroundColor: '#e74c3c', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+              <button onClick={() => fetchData(true)} style={{ backgroundColor: '#e74c3c', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
                 Retry
               </button>
             </div>
-          )}
-          {isLoadingData && (
-            <div style={{ color: '#00f2fe', fontSize: '13px', marginBottom: '12px' }}>⏳ Loading database records...</div>
           )}
           
           {currentView === 'dashboard' && (
@@ -597,9 +648,32 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {currentView === 'orders' && (
+          {currentView === 'orders' && (() => {
+            const q = orderSearch.trim().toLowerCase();
+            const filteredOrders = q
+              ? orders.filter(o =>
+                  (o.userId?.email || '').toLowerCase().includes(q) ||
+                  (o.trackingNumber || '').toLowerCase().includes(q) ||
+                  (o.method || '').toLowerCase().includes(q) ||
+                  (o.type || '').toLowerCase().includes(q) ||
+                  (o.status || '').toLowerCase().includes(q) ||
+                  (o.txHash || '').toLowerCase().includes(q)
+                )
+              : orders;
+            const displayedOrders = filteredOrders.slice(0, visibleOrderLimit);
+
+            return (
             <div className="bg_secondary radius_medium p_6" style={{ overflowX: 'auto' }}>
-              <h3 className="text_large mb_4">Manage Orders ({orders.length})</h3>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <h3 className="text_large" style={{ margin: 0 }}>Manage Orders ({filteredOrders.length})</h3>
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={e => { setOrderSearch(e.target.value); setVisibleOrderLimit(50); }}
+                  placeholder="Search email, tracking, method, status..."
+                  style={{ padding: '8px 12px', backgroundColor: '#1a1a1a', color: '#fff', border: '1px solid #333', borderRadius: '6px', fontSize: '13px', minWidth: '240px', outline: 'none' }}
+                />
+              </div>
               <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', minWidth: '950px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #333' }}>
@@ -614,7 +688,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map(o => (
+                  {displayedOrders.map(o => (
                     <tr key={o._id} style={{ borderBottom: '1px solid #333' }}>
                       <td className="p_2">
                         <span style={{ fontWeight: 'bold', color: '#ff8c00' }}>{o.type}</span>
@@ -720,11 +794,28 @@ export default function AdminDashboard() {
                       </td>
                     </tr>
                   ))}
-                  {orders.length === 0 && <tr><td colSpan="8" className="p_4 align_center color_neutral">No orders found.</td></tr>}
+                  {displayedOrders.length === 0 && <tr><td colSpan="8" className="p_4 align_center color_neutral">No orders found.</td></tr>}
                 </tbody>
               </table>
+              {filteredOrders.length > visibleOrderLimit && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '16px' }}>
+                  <button
+                    onClick={() => setVisibleOrderLimit(prev => prev + 50)}
+                    style={{ backgroundColor: '#25282c', color: '#00f2fe', border: '1px solid #333', padding: '8px 18px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}
+                  >
+                    Load 50 More ({filteredOrders.length - visibleOrderLimit} remaining)
+                  </button>
+                  <button
+                    onClick={() => setVisibleOrderLimit(filteredOrders.length)}
+                    style={{ backgroundColor: '#1a1a1a', color: '#ccc', border: '1px solid #333', padding: '8px 18px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}
+                  >
+                    Show All
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+            );
+          })()}
 
           {currentView === 'users' && (
             <div className="bg_secondary radius_medium p_6" style={{ overflowX: 'auto' }}>

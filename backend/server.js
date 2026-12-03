@@ -35,6 +35,24 @@ async function getWalletAddresses() {
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// ─── Lightweight In-Memory TTL Cache (speeds up warm serverless & VPS instances) ───
+const apiCache = new Map();
+function getCache(key) {
+    const entry = apiCache.get(key);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+        apiCache.delete(key);
+        return null;
+    }
+    return entry.value;
+}
+function setCache(key, value, ttlMs = 30000) {
+    apiCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+function invalidateCache(...keys) {
+    keys.forEach((k) => apiCache.delete(k));
+}
+
 const corsOptions = {
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
@@ -197,6 +215,7 @@ async function markOrderPaid(orderId, { txHash, trybitCurrency } = {}) {
         updated.status = 'Completed';
         await Order.findByIdAndUpdate(updated._id, { status: 'Completed' });
     }
+    invalidateCache('admin_orders', 'admin_users');
     return updated;
 }
 
@@ -388,6 +407,7 @@ app.post('/api/register', async (req, res) => {
         
         const newUser = new User({ name, email, password: hashedPassword });
         await newUser.save();
+        invalidateCache('admin_users');
         
         const token = jwt.sign({ id: newUser._id }, process.env.JWT_SECRET || 'secret', { expiresIn: '30d' });
         
@@ -822,7 +842,17 @@ app.put('/api/admin/change-password', authAdmin, async (req, res) => {
 // Admin endpoints (Protected)
 app.get('/api/admin/users', authAdmin, async (req, res) => {
     try {
-        const users = await User.find().select('-password');
+        res.setHeader('Cache-Control', 'no-store');
+        const forceRefresh = req.query.refresh === '1';
+        if (!forceRefresh) {
+            const cached = getCache('admin_users');
+            if (cached) return res.json(cached);
+        }
+        const users = await User.find()
+            .select('-password -twoFactorSecret -tempTwoFactorSecret -resetPasswordToken -resetPasswordExpires')
+            .sort({ createdAt: -1 })
+            .lean();
+        setCache('admin_users', users, 20000);
         res.json(users);
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -830,6 +860,12 @@ app.get('/api/admin/users', authAdmin, async (req, res) => {
 app.get('/api/admin/orders', authAdmin, async (req, res) => {
     try {
         res.setHeader('Cache-Control', 'no-store');
+        const forceRefresh = req.query.refresh === '1';
+        if (!forceRefresh) {
+            const cached = getCache('admin_orders');
+            if (cached) return res.json(cached);
+        }
+
         // Exclude heavy base64 fileData.data at MongoDB level so Atlas transfer & Vercel response stay ~200KB instead of 57MB+
         const orders = await Order.find({}, { 'fileData.data': 0 })
             .populate('userId', 'name email')
@@ -854,6 +890,7 @@ app.get('/api/admin/orders', authAdmin, async (req, res) => {
             return { ...o, fileData: lightFileData };
         });
 
+        setCache('admin_orders', lightweightOrders, 20000);
         res.json(lightweightOrders);
     } catch (err) {
         console.error('Admin get orders error:', err);
@@ -863,7 +900,7 @@ app.get('/api/admin/orders', authAdmin, async (req, res) => {
 
 app.get('/api/admin/order/:id/file', authAdmin, async (req, res) => {
     try {
-        const order = await Order.findById(req.params.id).select('fileData');
+        const order = await Order.findById(req.params.id).select('fileData').lean();
         if (!order) return res.status(404).json({ error: 'Order not found' });
         res.json({ fileData: order.fileData });
     } catch (err) {
@@ -880,6 +917,7 @@ app.put('/api/admin/order/:id/status', authAdmin, async (req, res) => {
         if (req.body.paymentCurrency !== undefined) updateData.paymentCurrency = req.body.paymentCurrency;
         
         const order = await Order.findByIdAndUpdate(req.params.id, updateData, { new: true });
+        invalidateCache('admin_orders');
         res.json(order);
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -888,6 +926,7 @@ app.delete('/api/admin/order/:id', authAdmin, async (req, res) => {
     try {
         const deletedOrder = await Order.findByIdAndDelete(req.params.id);
         if (!deletedOrder) return res.status(404).json({ error: 'Order not found' });
+        invalidateCache('admin_orders');
         res.json({ message: 'Order deleted successfully', id: req.params.id });
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -897,7 +936,10 @@ app.delete('/api/admin/order/:id', authAdmin, async (req, res) => {
 app.get('/api/products', async (req, res) => {
     try {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-        const products = await Product.find({ active: true }).sort({ category: 1, courier: 1, name: 1 });
+        const cached = getCache('public_products');
+        if (cached) return res.json(cached);
+        const products = await Product.find({ active: true }).sort({ category: 1, courier: 1, name: 1 }).lean();
+        setCache('public_products', products, 60000);
         res.json(products);
     } catch (err) {
         console.error(err);
@@ -908,9 +950,17 @@ app.get('/api/products', async (req, res) => {
 // ─── Settings Endpoints ─────────────────────────────────────────────────────
 app.get('/api/settings', async (req, res) => {
     try {
-        let settings = await Settings.findOne();
-        if (!settings) settings = await Settings.create({});
-        const doc = settings.toObject ? settings.toObject() : { ...settings };
+        const forceRefresh = req.query.refresh === '1';
+        if (!forceRefresh) {
+            const cached = getCache('public_settings');
+            if (cached) return res.json(cached);
+        }
+        let settings = await Settings.findOne().lean();
+        if (!settings) {
+            const created = await Settings.create({});
+            settings = created.toObject();
+        }
+        const doc = { ...settings };
         if (doc.enableBTC === undefined) doc.enableBTC = true;
         if (doc.enableLTC === undefined) doc.enableLTC = true;
         if (doc.enableUSDT_TRC20 === undefined) doc.enableUSDT_TRC20 = false;
@@ -925,6 +975,7 @@ app.get('/api/settings', async (req, res) => {
         doc.hasTelegramBotToken = !!(doc.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN);
         delete doc.telegramBotToken;
 
+        setCache('public_settings', doc, 60000);
         res.json(doc);
     } catch (err) {
         console.error(err);
@@ -946,6 +997,7 @@ app.put('/api/admin/settings', authAdmin, async (req, res) => {
         const safeSettings = settings.toObject ? settings.toObject() : { ...settings };
         safeSettings.hasTelegramBotToken = !!(safeSettings.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN);
         delete safeSettings.telegramBotToken;
+        invalidateCache('public_settings');
         res.json(safeSettings);
     } catch (err) {
         console.error(err);
@@ -966,6 +1018,7 @@ app.put('/api/admin/users/:id/balance', authAdmin, async (req, res) => {
             if (user.credits < 0) user.credits = 0;
         }
         await user.save();
+        invalidateCache('admin_users');
         res.json(user);
     } catch (err) {
         console.error(err);
@@ -976,7 +1029,13 @@ app.put('/api/admin/users/:id/balance', authAdmin, async (req, res) => {
 // Admin endpoints (Protected)
 app.get('/api/admin/products', authAdmin, async (req, res) => {
     try {
-        const products = await Product.find().sort({ createdAt: -1 });
+        const forceRefresh = req.query.refresh === '1';
+        if (!forceRefresh) {
+            const cached = getCache('admin_products');
+            if (cached) return res.json(cached);
+        }
+        const products = await Product.find().sort({ createdAt: -1 }).lean();
+        setCache('admin_products', products, 60000);
         res.json(products);
     } catch (err) {
         console.error(err);
@@ -1001,6 +1060,7 @@ app.post('/api/admin/products', authAdmin, async (req, res) => {
             active: active !== undefined ? active : true
         });
         await newProduct.save();
+        invalidateCache('admin_products', 'public_products');
         res.json(newProduct);
     } catch (err) {
         console.error(err);
@@ -1012,6 +1072,7 @@ app.put('/api/admin/products/:id', authAdmin, async (req, res) => {
     try {
         const updated = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
         if (!updated) return res.status(404).json({ error: 'Product not found' });
+        invalidateCache('admin_products', 'public_products');
         res.json(updated);
     } catch (err) {
         console.error(err);
@@ -1023,6 +1084,7 @@ app.delete('/api/admin/products/:id', authAdmin, async (req, res) => {
     try {
         const deleted = await Product.findByIdAndDelete(req.params.id);
         if (!deleted) return res.status(404).json({ error: 'Product not found' });
+        invalidateCache('admin_products', 'public_products');
         res.json({ message: 'Product deleted successfully', id: req.params.id });
     } catch (err) {
         console.error(err);
@@ -1108,6 +1170,7 @@ app.post('/api/orders', async (req, res) => {
         
         const newOrder = new Order(orderData);
         await newOrder.save();
+        invalidateCache('admin_orders', 'admin_users');
         const responseData = newOrder.toObject();
         if (remainingCredits !== null) {
             responseData.remainingCredits = remainingCredits;
@@ -1142,7 +1205,7 @@ app.put('/api/orders/:orderId/currency', async (req, res) => {
 
 app.get('/api/orders/:userId', async (req, res) => {
     try {
-        const orders = await Order.find({ userId: req.params.userId }).sort({ createdAt: -1 });
+        const orders = await Order.find({ userId: req.params.userId }).sort({ createdAt: -1 }).lean();
         res.json(orders);
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -1250,6 +1313,7 @@ app.post('/api/verify-payment/:orderId', async (req, res) => {
                 updated.status = 'Completed';
             }
 
+            invalidateCache('admin_orders', 'admin_users');
             return res.json({ verified: true, order: updated, txHash: result.txHash });
         }
 
