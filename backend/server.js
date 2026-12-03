@@ -62,27 +62,26 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 const DEFAULT_MONGO_URI = 'mongodb://vishalgiri0044_db_user:QKx6CHwd0yXdfa7r@ac-j0ezqav-shard-00-00.ahz11bx.mongodb.net:27017,ac-j0ezqav-shard-00-01.ahz11bx.mongodb.net:27017,ac-j0ezqav-shard-00-02.ahz11bx.mongodb.net:27017/arpanFtid?ssl=true&replicaSet=atlas-13luhs-shard-0&authSource=admin&retryWrites=true&w=majority';
 
 let isConnected = false;
-const connectDB = async () => {
-    if (isConnected || mongoose.connection.readyState >= 1) {
-        isConnected = true;
-        return;
-    }
-    const mongoUri = process.env.MONGO_URI || DEFAULT_MONGO_URI;
-    await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
-    isConnected = true;
-    console.log('MongoDB Connected to Atlas...');
-    
+let connectPromise = null;
+let hasSeeded = false;
+
+const seedDefaults = async () => {
+    if (hasSeeded) return;
+    hasSeeded = true;
     try {
-        const adminCount = await Admin.countDocuments();
+        const [adminCount, productCount, settingsCount] = await Promise.all([
+            Admin.countDocuments(),
+            Product.countDocuments(),
+            Settings.countDocuments()
+        ]);
+
         if (adminCount === 0) {
             const salt = await bcrypt.genSalt(10);
             const hashedPassword = await bcrypt.hash('admin123', salt);
-            const newAdmin = new Admin({ username: 'admin', password: hashedPassword });
-            await newAdmin.save();
+            await new Admin({ username: 'admin', password: hashedPassword }).save();
             console.log('Default admin created: username (admin) password (admin123)');
         }
 
-        const productCount = await Product.countDocuments();
         if (productCount === 0) {
             const initialProducts = [
                 // Tracking Updates
@@ -110,14 +109,42 @@ const connectDB = async () => {
             console.log('Initial product catalog seeded successfully.');
         }
 
-        const settingsCount = await Settings.countDocuments();
         if (settingsCount === 0) {
             await new Settings().save();
             console.log('Default settings created.');
         }
     } catch (err) {
+        hasSeeded = false;
         console.error('MongoDB seeding error:', err);
     }
+};
+
+const connectDB = async () => {
+    if (mongoose.connection.readyState === 1) {
+        isConnected = true;
+        return;
+    }
+
+    if (!connectPromise) {
+        const mongoUri = process.env.MONGO_URI || DEFAULT_MONGO_URI;
+        connectPromise = mongoose.connect(mongoUri, {
+            serverSelectionTimeoutMS: 20000,
+            connectTimeoutMS: 20000,
+            socketTimeoutMS: 45000,
+            maxPoolSize: 10
+        }).then(async (conn) => {
+            isConnected = true;
+            console.log('MongoDB Connected to Atlas...');
+            await seedDefaults();
+            return conn;
+        }).catch((err) => {
+            isConnected = false;
+            connectPromise = null;
+            throw err;
+        });
+    }
+
+    await connectPromise;
 };
 
 app.use(async (req, res, next) => {
@@ -802,8 +829,32 @@ app.get('/api/admin/users', authAdmin, async (req, res) => {
 
 app.get('/api/admin/orders', authAdmin, async (req, res) => {
     try {
-        const orders = await Order.find().populate('userId', 'name email').sort({ createdAt: -1 });
-        res.json(orders);
+        res.setHeader('Cache-Control', 'no-store');
+        // Exclude heavy base64 fileData.data at MongoDB level so Atlas transfer & Vercel response stay ~200KB instead of 57MB+
+        const orders = await Order.find({}, { 'fileData.data': 0 })
+            .populate('userId', 'name email')
+            .sort({ createdAt: -1 })
+            .lean();
+
+        const lightweightOrders = orders.map(o => {
+            let lightFileData = null;
+            if (Array.isArray(o.fileData) && o.fileData.length > 0) {
+                lightFileData = o.fileData.map(f => ({
+                    filename: f?.filename || 'attachment',
+                    mimeType: f?.mimeType || '',
+                    hasFile: true
+                }));
+            } else if (o.fileData && typeof o.fileData === 'object' && !Array.isArray(o.fileData)) {
+                lightFileData = {
+                    filename: o.fileData.filename || 'attachment',
+                    mimeType: o.fileData.mimeType || '',
+                    hasFile: true
+                };
+            }
+            return { ...o, fileData: lightFileData };
+        });
+
+        res.json(lightweightOrders);
     } catch (err) {
         console.error('Admin get orders error:', err);
         res.status(500).json({ error: 'Server error: ' + err.message });

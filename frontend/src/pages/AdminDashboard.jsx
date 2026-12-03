@@ -16,6 +16,9 @@ export default function AdminDashboard() {
   const [currentView, setCurrentView] = useState('dashboard'); // dashboard, orders, users, transactions, settings, security
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [isLoadingData, setIsLoadingData] = useState(true);
+  const [downloadingFileKey, setDownloadingFileKey] = useState(null);
 
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [passwordMsg, setPasswordMsg] = useState({ type: '', text: '' });
@@ -123,6 +126,8 @@ export default function AdminDashboard() {
       return;
     }
 
+    setIsLoadingData(true);
+    setLoadError('');
     try {
       const [uRes, oRes, pRes, sRes] = await Promise.all([
         fetch(`${API_BASE_URL}/api/admin/users`, { headers: getAuthHeaders() }),
@@ -136,18 +141,81 @@ export default function AdminDashboard() {
         return;
       }
 
-      const uData = await uRes.json();
-      const oData = await oRes.json();
-      const pData = await pRes.json();
-      const sData = await sRes.json();
-      setUsers(Array.isArray(uData) ? uData : []);
-      setOrders(Array.isArray(oData) ? oData : []);
-      setProducts(Array.isArray(pData) ? pData : []);
-      if (sData) setSettings(prev => ({ ...prev, ...sData }));
+      const [uData, oData, pData, sData] = await Promise.all([
+        uRes.json().catch(() => null),
+        oRes.json().catch(() => null),
+        pRes.json().catch(() => null),
+        sRes.json().catch(() => null)
+      ]);
+
+      const errors = [];
+      if (!uRes.ok) errors.push(`Users: ${uData?.error || uRes.status}`);
+      if (!oRes.ok) errors.push(`Orders: ${oData?.error || oRes.status}`);
+      if (!pRes.ok) errors.push(`Products: ${pData?.error || pRes.status}`);
+      if (!sRes.ok) errors.push(`Settings: ${sData?.error || sRes.status}`);
+      if (errors.length > 0) setLoadError(errors.join(' | '));
+
+      if (Array.isArray(uData)) setUsers(uData);
+      if (Array.isArray(oData)) setOrders(oData);
+      if (Array.isArray(pData)) setProducts(pData);
+      if (sData && !sData.error) setSettings(prev => ({ ...prev, ...sData }));
     } catch (err) {
       console.error('Fetch admin data error:', err);
+      setLoadError('Failed to connect to backend server: ' + err.message);
+    } finally {
+      setIsLoadingData(false);
     }
   }, [getAuthHeaders, handleLogout]);
+
+  const handleDownloadOrderFile = async (orderId, fileIdx, fallbackName, inlineData) => {
+    const key = `${orderId}_${fileIdx ?? 'single'}`;
+    try {
+      let dataUrl = inlineData;
+      let filename = fallbackName || 'user_attachment';
+
+      if (!dataUrl) {
+        setDownloadingFileKey(key);
+        const res = await fetch(`${API_BASE_URL}/api/admin/order/${orderId}/file`, {
+          headers: getAuthHeaders()
+        });
+        if (res.status === 401 || res.status === 403) {
+          handleLogout();
+          return;
+        }
+        const json = await res.json();
+        if (!res.ok) {
+          alert(json.error || 'Failed to download attachment');
+          return;
+        }
+        const fd = json.fileData;
+        if (Array.isArray(fd)) {
+          const item = fd[fileIdx] || fd[0];
+          dataUrl = item?.data;
+          filename = item?.filename || filename;
+        } else if (fd && fd.data) {
+          dataUrl = fd.data;
+          filename = fd.filename || filename;
+        }
+      }
+
+      if (!dataUrl) {
+        alert('Attachment data not found');
+        return;
+      }
+
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      console.error('Download file error:', err);
+      alert('Error downloading attachment');
+    } finally {
+      setDownloadingFileKey(null);
+    }
+  };
 
   useEffect(() => {
     const adminData = localStorage.getItem('admin');
@@ -446,6 +514,17 @@ export default function AdminDashboard() {
 
         {/* Dashboard Content */}
         <div style={{ padding: '20px', flex: 1, boxSizing: 'border-box' }}>
+          {loadError && (
+            <div style={{ backgroundColor: 'rgba(231, 76, 60, 0.15)', border: '1px solid #e74c3c', color: '#ff8a80', padding: '12px 16px', borderRadius: '8px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '13px' }}>⚠️ <strong>Database / API Error:</strong> {loadError}</span>
+              <button onClick={fetchData} style={{ backgroundColor: '#e74c3c', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>
+                Retry
+              </button>
+            </div>
+          )}
+          {isLoadingData && (
+            <div style={{ color: '#00f2fe', fontSize: '13px', marginBottom: '12px' }}>⏳ Loading database records...</div>
+          )}
           
           {currentView === 'dashboard' && (
             <div>
@@ -549,25 +628,30 @@ export default function AdminDashboard() {
                       <td className="p_2">
                         {Array.isArray(o.fileData) && o.fileData.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {o.fileData.map((file, idx) => (
-                              <a 
-                                key={idx}
-                                href={file.data} 
-                                download={file.filename || `user_attachment_${idx}`}
-                                style={{ backgroundColor: '#007bff', color: '#fff', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                              >
-                                📎 {file.filename ? (file.filename.length > 15 ? file.filename.slice(0, 12) + '...' : file.filename) : 'File'}
-                              </a>
-                            ))}
+                            {o.fileData.map((file, idx) => {
+                              const dlKey = `${o._id}_${idx}`;
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={downloadingFileKey === dlKey}
+                                  onClick={() => handleDownloadOrderFile(o._id, idx, file.filename || `user_attachment_${idx}`, file.data)}
+                                  style={{ backgroundColor: '#007bff', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', opacity: downloadingFileKey === dlKey ? 0.6 : 1 }}
+                                >
+                                  📎 {downloadingFileKey === dlKey ? 'Loading...' : (file.filename ? (file.filename.length > 15 ? file.filename.slice(0, 12) + '...' : file.filename) : 'File')}
+                                </button>
+                              );
+                            })}
                           </div>
-                        ) : (o.fileData && o.fileData.data) ? (
-                          <a 
-                            href={o.fileData.data} 
-                            download={o.fileData.filename || 'user_attachment'}
-                            style={{ backgroundColor: '#007bff', color: '#fff', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        ) : (o.fileData && (o.fileData.data || o.fileData.hasFile || o.fileData.filename)) ? (
+                          <button
+                            type="button"
+                            disabled={downloadingFileKey === `${o._id}_single`}
+                            onClick={() => handleDownloadOrderFile(o._id, null, o.fileData.filename || 'user_attachment', o.fileData.data)}
+                            style={{ backgroundColor: '#007bff', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', opacity: downloadingFileKey === `${o._id}_single` ? 0.6 : 1 }}
                           >
-                            📎 {o.fileData.filename ? (o.fileData.filename.length > 15 ? o.fileData.filename.slice(0, 12) + '...' : o.fileData.filename) : 'File'}
-                          </a>
+                            📎 {downloadingFileKey === `${o._id}_single` ? 'Loading...' : (o.fileData.filename ? (o.fileData.filename.length > 15 ? o.fileData.filename.slice(0, 12) + '...' : o.fileData.filename) : 'File')}
+                          </button>
                         ) : (
                           <span style={{ color: '#666', fontSize: '12px' }}>No file</span>
                         )}
