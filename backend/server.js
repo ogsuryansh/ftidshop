@@ -215,7 +215,7 @@ async function markOrderPaid(orderId, { txHash, trybitCurrency } = {}) {
         updated.status = 'Completed';
         await Order.findByIdAndUpdate(updated._id, { status: 'Completed' });
     }
-    invalidateCache('admin_orders', 'admin_users');
+    invalidateCache('admin_orders', 'admin_users', `user_orders_${updated.userId}`);
     return updated;
 }
 
@@ -857,6 +857,26 @@ app.get('/api/admin/users', authAdmin, async (req, res) => {
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
 
+function stripOrderFileData(orders) {
+    return orders.map(o => {
+        let lightFileData = null;
+        if (Array.isArray(o.fileData) && o.fileData.length > 0) {
+            lightFileData = o.fileData.map(f => ({
+                filename: f?.filename || 'attachment',
+                mimeType: f?.mimeType || '',
+                hasFile: true
+            }));
+        } else if (o.fileData && typeof o.fileData === 'object' && !Array.isArray(o.fileData)) {
+            lightFileData = {
+                filename: o.fileData.filename || 'attachment',
+                mimeType: o.fileData.mimeType || '',
+                hasFile: true
+            };
+        }
+        return { ...o, fileData: lightFileData };
+    });
+}
+
 app.get('/api/admin/orders', authAdmin, async (req, res) => {
     try {
         res.setHeader('Cache-Control', 'no-store');
@@ -872,23 +892,7 @@ app.get('/api/admin/orders', authAdmin, async (req, res) => {
             .sort({ createdAt: -1 })
             .lean();
 
-        const lightweightOrders = orders.map(o => {
-            let lightFileData = null;
-            if (Array.isArray(o.fileData) && o.fileData.length > 0) {
-                lightFileData = o.fileData.map(f => ({
-                    filename: f?.filename || 'attachment',
-                    mimeType: f?.mimeType || '',
-                    hasFile: true
-                }));
-            } else if (o.fileData && typeof o.fileData === 'object' && !Array.isArray(o.fileData)) {
-                lightFileData = {
-                    filename: o.fileData.filename || 'attachment',
-                    mimeType: o.fileData.mimeType || '',
-                    hasFile: true
-                };
-            }
-            return { ...o, fileData: lightFileData };
-        });
+        const lightweightOrders = stripOrderFileData(orders);
 
         setCache('admin_orders', lightweightOrders, 20000);
         res.json(lightweightOrders);
@@ -917,7 +921,7 @@ app.put('/api/admin/order/:id/status', authAdmin, async (req, res) => {
         if (req.body.paymentCurrency !== undefined) updateData.paymentCurrency = req.body.paymentCurrency;
         
         const order = await Order.findByIdAndUpdate(req.params.id, updateData, { new: true });
-        invalidateCache('admin_orders');
+        invalidateCache('admin_orders', order ? `user_orders_${order.userId}` : '');
         res.json(order);
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -926,7 +930,7 @@ app.delete('/api/admin/order/:id', authAdmin, async (req, res) => {
     try {
         const deletedOrder = await Order.findByIdAndDelete(req.params.id);
         if (!deletedOrder) return res.status(404).json({ error: 'Order not found' });
-        invalidateCache('admin_orders');
+        invalidateCache('admin_orders', `user_orders_${deletedOrder.userId}`);
         res.json({ message: 'Order deleted successfully', id: req.params.id });
     } catch (err) { res.status(500).json({ error: 'Server error' }); }
 });
@@ -1170,7 +1174,7 @@ app.post('/api/orders', async (req, res) => {
         
         const newOrder = new Order(orderData);
         await newOrder.save();
-        invalidateCache('admin_orders', 'admin_users');
+        invalidateCache('admin_orders', 'admin_users', `user_orders_${newOrder.userId}`);
         const responseData = newOrder.toObject();
         if (remainingCredits !== null) {
             responseData.remainingCredits = remainingCredits;
@@ -1197,6 +1201,7 @@ app.put('/api/orders/:orderId/currency', async (req, res) => {
             updateFields,
             { new: true }
         );
+        if (updated) invalidateCache('admin_orders', `user_orders_${updated.userId}`);
         res.json(updated);
     } catch (err) {
         res.status(500).json({ error: 'Server error' });
@@ -1205,9 +1210,45 @@ app.put('/api/orders/:orderId/currency', async (req, res) => {
 
 app.get('/api/orders/:userId', async (req, res) => {
     try {
-        const orders = await Order.find({ userId: req.params.userId }).sort({ createdAt: -1 }).lean();
-        res.json(orders);
-    } catch (err) { res.status(500).json({ error: 'Server error' }); }
+        res.setHeader('Cache-Control', 'no-store');
+        const { userId } = req.params;
+        if (!mongoose.isValidObjectId(userId)) {
+            return res.status(400).json({ error: 'Invalid user ID' });
+        }
+        const cacheKey = `user_orders_${userId}`;
+        if (req.query.refresh !== '1') {
+            const cached = getCache(cacheKey);
+            if (cached) return res.json(cached);
+        }
+        // Exclude heavy base64 fileData.data so users with many attachments don't hit Vercel's 4.5MB limit
+        const orders = await Order.find({ userId }, { 'fileData.data': 0 })
+            .sort({ createdAt: -1 })
+            .lean();
+        const lightweight = stripOrderFileData(orders);
+        setCache(cacheKey, lightweight, 15000);
+        res.json(lightweight);
+    } catch (err) {
+        console.error('Get user orders error:', err);
+        res.status(500).json({ error: 'Server error' });
+    }
+});
+
+app.get('/api/orders/:orderId/file', authUser, async (req, res) => {
+    try {
+        const { orderId } = req.params;
+        if (!mongoose.isValidObjectId(orderId)) {
+            return res.status(400).json({ error: 'Invalid order ID' });
+        }
+        const order = await Order.findById(orderId).select('userId fileData').lean();
+        if (!order) return res.status(404).json({ error: 'Order not found' });
+        if (String(order.userId) !== String(req.user.id)) {
+            return res.status(403).json({ error: 'Access denied' });
+        }
+        res.json({ fileData: order.fileData });
+    } catch (err) {
+        console.error('Get user order file error:', err);
+        res.status(500).json({ error: 'Server error' });
+    }
 });
 
 // ─── Payment verification endpoints ──────────────────────────────────────────
@@ -1313,7 +1354,7 @@ app.post('/api/verify-payment/:orderId', async (req, res) => {
                 updated.status = 'Completed';
             }
 
-            invalidateCache('admin_orders', 'admin_users');
+            invalidateCache('admin_orders', 'admin_users', `user_orders_${updated.userId}`);
             return res.json({ verified: true, order: updated, txHash: result.txHash });
         }
 
