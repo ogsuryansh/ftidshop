@@ -16,6 +16,7 @@ const Order = require('./models/Order');
 const Product = require('./models/Product');
 const Settings = require('./models/Settings');
 const telegramBot = require('./services/telegramBot');
+const adminTelegramBot = require('./services/adminTelegramBot');
 const { verifyPayment, getCoinRate, formatCryptoAmount } = require('./services/cryptoVerifier');
 
 // ─── Wallet addresses helper ──────────────────────────────────────────
@@ -216,6 +217,7 @@ async function markOrderPaid(orderId, { txHash, trybitCurrency } = {}) {
         await Order.findByIdAndUpdate(updated._id, { status: 'Completed' });
     }
     invalidateCache('admin_orders', 'admin_users', `user_orders_${updated.userId}`);
+    await adminTelegramBot.notifyAdminsOrderEvent(updated, '💰 Payment Confirmed (Trybit)').catch(() => {});
     return updated;
 }
 
@@ -975,9 +977,11 @@ app.get('/api/settings', async (req, res) => {
         if (doc.telegramStarsRate === undefined) doc.telegramStarsRate = 90;
         if (doc.telegramBotUsername === undefined) doc.telegramBotUsername = 'Shopstarsh1_bot';
         
-        // Security: Never leak full bot token to the public API
+        // Security: Never leak full bot tokens to the public API
         doc.hasTelegramBotToken = !!(doc.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN);
         delete doc.telegramBotToken;
+        doc.hasAdminTelegramBotToken = !!(doc.adminTelegramBotToken || process.env.ADMIN_TELEGRAM_BOT_TOKEN);
+        delete doc.adminTelegramBotToken;
 
         setCache('public_settings', doc, 60000);
         res.json(doc);
@@ -990,9 +994,12 @@ app.get('/api/settings', async (req, res) => {
 app.put('/api/admin/settings', authAdmin, async (req, res) => {
     try {
         const updateData = { ...req.body };
-        // Don't overwrite existing token if admin leaves it empty
+        // Don't overwrite existing tokens if admin leaves them empty
         if (!updateData.telegramBotToken || updateData.telegramBotToken.trim() === '') {
             delete updateData.telegramBotToken;
+        }
+        if (!updateData.adminTelegramBotToken || updateData.adminTelegramBotToken.trim() === '') {
+            delete updateData.adminTelegramBotToken;
         }
         const settings = await Settings.findOneAndUpdate({}, updateData, { new: true, upsert: true });
         if (telegramBot && telegramBot.reloadConfig) {
@@ -1001,6 +1008,8 @@ app.put('/api/admin/settings', authAdmin, async (req, res) => {
         const safeSettings = settings.toObject ? settings.toObject() : { ...settings };
         safeSettings.hasTelegramBotToken = !!(safeSettings.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN);
         delete safeSettings.telegramBotToken;
+        safeSettings.hasAdminTelegramBotToken = !!(safeSettings.adminTelegramBotToken || process.env.ADMIN_TELEGRAM_BOT_TOKEN);
+        delete safeSettings.adminTelegramBotToken;
         invalidateCache('public_settings');
         res.json(safeSettings);
     } catch (err) {
@@ -1175,6 +1184,10 @@ app.post('/api/orders', async (req, res) => {
         const newOrder = new Order(orderData);
         await newOrder.save();
         invalidateCache('admin_orders', 'admin_users', `user_orders_${newOrder.userId}`);
+        await adminTelegramBot.notifyAdminsOrderEvent(
+            newOrder,
+            newOrder.paymentStatus === 'Paid' ? '✅ New Paid Order (Wallet)' : '📦 New Order Created'
+        ).catch(() => {});
         const responseData = newOrder.toObject();
         if (remainingCredits !== null) {
             responseData.remainingCredits = remainingCredits;
@@ -1355,6 +1368,7 @@ app.post('/api/verify-payment/:orderId', async (req, res) => {
             }
 
             invalidateCache('admin_orders', 'admin_users', `user_orders_${updated.userId}`);
+            await adminTelegramBot.notifyAdminsOrderEvent(updated, '💰 Crypto Payment Verified').catch(() => {});
             return res.json({ verified: true, order: updated, txHash: result.txHash });
         }
 
@@ -1442,6 +1456,41 @@ app.post('/api/telegram-webhook', async (req, res) => {
     }
 });
 
+// Admin Panel Telegram Bot Webhook endpoint (for Vercel serverless)
+app.post('/api/admin-bot-webhook', async (req, res) => {
+    try {
+        const { secretToken } = await adminTelegramBot.getAdminBotConfig();
+        const incomingSecret = req.headers['x-telegram-bot-api-secret-token'];
+        if (secretToken && incomingSecret !== secretToken) {
+            return res.sendStatus(403);
+        }
+        await adminTelegramBot.processUpdate(req.body, { invalidateCache });
+        res.sendStatus(200);
+    } catch (err) {
+        console.error('[AdminTelegramWebhook] Error:', err);
+        res.sendStatus(200); // Always ack 200 to prevent Telegram retry loops
+    }
+});
+
+// Protected endpoint to configure/inspect the Admin Telegram Bot webhook URL
+app.post('/api/admin/telegram-admin-bot/setup-webhook', authAdmin, async (req, res) => {
+    try {
+        const { token, secretToken } = await adminTelegramBot.getAdminBotConfig();
+        if (!token) return res.status(400).json({ error: 'Admin Telegram bot token not configured' });
+        const host = req.headers['x-forwarded-host'] || req.headers.host;
+        const proto = req.headers['x-forwarded-proto'] || 'https';
+        const webhookUrl = req.body?.webhookUrl || `${proto}://${host}/api/admin-bot-webhook`;
+        const result = await adminTelegramBot.telegramApi(token, 'setWebhook', {
+            url: webhookUrl,
+            secret_token: secretToken,
+            allowed_updates: ['message', 'callback_query']
+        });
+        res.json({ webhookUrl, result });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // Get payment status for an order
 app.get('/api/payment-status/:orderId', async (req, res) => {
     try {
@@ -1512,6 +1561,7 @@ if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
     setInterval(runPaymentPoller, 60 * 1000); // every 60 seconds
     console.log('[Poller] Payment auto-verification job started (60s interval)');
     telegramBot.start();
+    adminTelegramBot.start({ invalidateCache });
 }
 
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {

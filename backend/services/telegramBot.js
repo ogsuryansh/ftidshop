@@ -2,6 +2,7 @@ const https = require('https');
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Settings = require('../models/Settings');
+const adminTelegramBot = require('./adminTelegramBot');
 
 // Default fallback token and rate (token loaded securely from environment / Admin Settings)
 const DEFAULT_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
@@ -201,6 +202,7 @@ async function processUpdate(update) {
             }
 
             console.log(`[TelegramBot] ✅ Order ${order._id} successfully confirmed via Telegram Stars!`);
+            await adminTelegramBot.notifyAdminsOrderEvent(order, '⭐ Payment Confirmed (Telegram Stars)').catch(() => {});
 
             // Send confirmation receipt back to user in Telegram
             if (msg.chat && msg.chat.id) {
